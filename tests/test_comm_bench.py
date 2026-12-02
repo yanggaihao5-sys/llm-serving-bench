@@ -24,7 +24,11 @@ def test_wave_throughput_is_tokens_over_wall():
     assert s["ok"] == 4 and s["failed"] == 0
     assert s["completion_tokens"] == 400
     # wall ≈ drain 完成时刻 - 首条发送时刻
-    assert abs(s["throughput_tok_s"] - 400 / s["wall_s"]) < 0.5
+    if s["wall_s"] > 0:
+        assert abs(s["throughput_tok_s"] - 400 / s["wall_s"]) < 0.5
+    else:
+        # 极快的 CI 机器上 wall 四舍五入为 0.0；summarize_wave 约定此时吞吐为 0
+        assert s["throughput_tok_s"] == 0.0
     assert s["prompt_tokens"]["median"] == 7000
     assert s["cached_tokens"] == 0
     assert s["acceptance_rate"] is None  # 不估算 DSpark 接受率
