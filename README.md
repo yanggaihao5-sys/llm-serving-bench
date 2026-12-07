@@ -85,6 +85,12 @@ Short version — full version in **[docs/METHODOLOGY.md](docs/METHODOLOGY.md)**
    failure that invalidates the conclusion.
 7. **Record invalid runs.** A run that fails a gate is marked `INVALID` with the reason, kept on
    disk, and excluded from statistics — never silently deleted.
+8. **Budget the measurement before the run.** `n per arm = 15.68 · (σ/d)`², with σ and d from
+   the same tier. A 0.6 % effect at `c=32` needs 626 windows (10.4 h) — that is a restart you
+   attach it to, not a run you book.
+9. **Know when more windows cannot help.** Timing and attribution need a sampling window that
+   overlaps the profile window; mechanism needs instrumentation. Repetition of a non-overlapping
+   window produces a number, not evidence.
 
 ## Findings
 
