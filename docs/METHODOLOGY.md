@@ -201,3 +201,97 @@ Before calling a result a result:
 - [ ] all four validity gates, individually
 - [ ] invalid runs listed with reasons
 - [ ] what the result does **not** establish
+- [ ] n per arm justified against the smallest effect you are willing to claim, with σ and d from the same tier
+- [ ] for a timing or mechanism question, the instrument is named - or the quantity is recorded as not measurable on this stack
+
+## 11. How many windows does the claim need
+
+Decide the smallest effect you are willing to claim *before* running the comparison, then:
+
+```text
+n per arm = 15.68 · (σ / d)²        two-sample t, α = 0.05 two-sided, power 0.80
+MDE(n)    = 3.96 · σ / √n           smallest effect n windows can resolve
+```
+
+σ is the within-arm standard deviation of the metric **at that load**, not a single global noise
+number. Ours differs by more than 2× across tiers (table below), which is exactly why the next
+subsection exists.
+
+Worked example, `c=32` on a 60 s window, 8 accelerators: μ = 172.88 tok/s, σ = 6.55 (CV 3.8 %).
+
+| Effect you want to claim | Windows per arm | Wall time per arm |
+|---|---|---|
+| 5 % (8.64 tok/s) | 9 | 9 min |
+| 3 % (5.19 tok/s) | 25 | 25 min |
+| 1 % (1.73 tok/s) | 226 | 3.8 h |
+| 0.6 % (1.04 tok/s) | 626 | 10.4 h |
+
+The last row is not hypothetical. It is the static cost of a profiler config key we wanted to price.
+The answer was not "run the experiment" but "attach it to a restart that is happening anyway", where
+the marginal cost is zero. That is the useful output of this arithmetic: not a p-value, a decision.
+
+The rule that follows: **state the effect size and n together, or do not state the effect size.**
+
+### σ and d must come from the same tier
+
+A tier is defined by four things held fixed: concurrency, prompt corpus, window definition, server
+build. σ measured in one tier says nothing about another, and neither does d.
+
+We got this wrong twice in a single document, both times the same way — taking σ from the 60 s /
+`c=32` tier and d from the 7 K / 1 K wave tier, then scaling by `n ∝ 1/d²`:
+
+| First estimate | Corrected | Why it was wrong |
+|---|---|---|
+| "≈60 windows per arm, about 2 h" | 625 windows (10.4 h) at the 60 s tier; 172–285 windows (2.8–4.6 h) at the wave tier | σ from one tier, d from the other |
+| "~130 windows per arm, 3 waves only resolve ~7 %" | 37–61 windows, 3 waves resolve 4.5–5.9 % | the same mix, then scaled instead of solved |
+
+Both errors moved the estimate by roughly an order of magnitude, and neither changed the decision. The
+arithmetic is there to decide whether a run is worth its wall time. It is not decoration for a
+conclusion that was reached some other way.
+
+### Four cases where this stopped a run
+
+| Proposed work | Best case if fully successful | MDE at the n we could afford | Outcome |
+|---|---|---|---|
+| Fusion candidate A: eliminate an op holding 0.389 % of profile time | 0.389 % | 2.3 % | undetectable even at 100 % elimination — no build made |
+| Fusion candidate B: 0.262 %, or 0.651 % combined with A | 0.651 % | 2.3 % | still 3.5× short — not built |
+| Numeric route: remove every remaining cast | 5.4 % | 9.5 % (5 windows) | undecidable by design, before any code was written |
+| TTFT regression after a config change | ~2 % | 14.5 % (3 waves) | only ≥15 % claims are supportable; the rest is noise |
+
+Four builds and a day of measurement that were not spent. Note the second column: it is the ceiling,
+not the expected value. If the ceiling is below the MDE, no amount of care in the run will rescue it.
+
+---
+
+## 12. When more windows will not help
+
+Not every open question is a sample-size problem. We keep a list of the ones that are not, because
+otherwise the same three items get re-proposed every month. They fall into three classes.
+
+**Class 1 — rate or throughput effects.** These are the good case: the arithmetic in §11 applies, and
+the only question is whether you are willing to pay the wall time. Solve for n and move on.
+
+**Class 2 — timing and attribution.** Here the precondition is *synchronized sampling*, not sample
+size. If the sampling window and the profiling window do not overlap in wall-clock time, the
+comparison is not underpowered — it is void, and averaging more of it does not help. We lost a day to
+this: an accelerator-utilisation sample ended at 16:53:43 and the profile window it was compared
+against started at 16:56:03. Two and a half minutes of gap, a 1–4 pp discrepancy, and no way to
+attribute it in either direction. The same failure mode turned up at window level (a utilisation
+window that did not overlap the profile window at all, only the same day). The rule we now use:
+**the sampling window must cover the profile window and overlap it window by window; otherwise the
+number does not enter the record.**
+
+**Class 3 — mechanism.** No number of repetitions produces per-op attribution, per-rank timestamps, or
+device-side durations. You either instrument the thing (a recorded per-op hook, a host/device clock
+bridge, a profiler option that records device duration) or you write down that the quantity is not
+measurable on this stack. Some quantities are structurally out of reach: predicting request arrival
+rates with no request log is not an experiment you can run, it is a data source you do not have.
+
+Keeping these three classes separate matters, because they fail differently. Class 1 fails by
+spending time. Class 2 fails by producing a number that looks like a result. Class 3 fails by
+producing a plausible story that never had a measurement behind it.
+
+What we write down for each open item is not "needs more runs" but the specific thing that would make
+it decidable: which experiment, on which tier, to what effect size, and — for class 2 and 3 — which
+instrument. "Undecidable, and here is what would make it decidable" is a stronger statement than a
+point estimate with no power behind it.
