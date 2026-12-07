@@ -65,7 +65,7 @@ Reports should cite `run_id` only; the directory is the evidence.
 
 ## The measurement discipline
 
-Short version — full version in **[docs/METHODOLOGY.md](docs/METHODOLOGY.md)**.
+Short version — full version in **[docs/METHODOLOGY.md](docs/METHODOLOGY.md)**. How it compares to public guidance, quoted: **[docs/PRIOR-ART.md](docs/PRIOR-ART.md)**.
 
 1. **Freeze the inputs.** Prompt set is a file, read-only, sha256-verified. A drifting prompt set
    silently changes what you measured.
