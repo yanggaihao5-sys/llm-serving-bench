@@ -62,6 +62,13 @@ Code search for "minimum detectable effect", "statistical power" and "sample siz
 2026-12-07. So the machinery for repeated measurement is there; the arithmetic for deciding *how
 many* repeats a given claim needs is not.
 
+Scope of that search, stated plainly: the two repositories above, plus keyword searches of the open
+web on 2026-12-07. We did not enumerate community model hubs such as ModelScope — its search API
+requires an account, its pages render client-side, and what is reachable without an account is model
+cards and deployment walkthroughs, none of which stated a repetition rule or an overhead figure. So
+the paragraph above should be read as "not found in what we could reach", not as "does not exist". If
+a vendor document specifies a detectable-effect threshold, we have not seen it.
+
 That is the specific gap this repository's methodology section fills, and it is narrower than "nobody
 measures carefully". Somebody does: four-hourly matrix runs across a model set is more automation than
 we have ever run.
